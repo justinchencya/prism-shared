@@ -13,7 +13,8 @@ Default universe = every held equity/ETF in the brokerage snapshot. --tickers
 overrides (use it for names you'd like to be paid to buy but don't hold).
 
 Per ticker it combines:
-  • Yahoo Finance option chain (bid/ask/OI/volume; ~15-min delayed, no greeks)
+  • option chain (bid/ask/OI/volume; ~15-min delayed, no greeks) from Yahoo Finance,
+    falling back to Nasdaq when Yahoo refuses (scripts/option_chains.py)
   • Black-Scholes IV solved from the bid/ask mid, delta / P(ITM) from that IV
     (european approximation, no dividend yield — fine for 14-60 DTE screening)
   • technical_structure.analyze(): clustered support / resistance, break level, ATR
@@ -38,6 +39,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import option_chains as oc  # noqa: E402
 import symbols  # noqa: E402
 import technical_structure as ts  # noqa: E402
 
@@ -297,14 +299,14 @@ def main():
     for tk in universe:
         qs = symbols.quote_symbol(tk)
         try:
-            t = yf.Ticker(qs)
+            t = oc.ChainTicker(qs)                 # Yahoo chains, Nasdaq fallback
             hist = t.history(period="3y", interval="1d")
             if hist.empty:
                 raise ValueError("no price history")
             spot = float(hist["Close"].iloc[-1])
             spots[tk] = spot
             if not t.options:
-                result["warnings"].append(f"{tk}: no listed options")
+                result["warnings"].append(f"{tk}: no option chain (Yahoo + Nasdaq both empty)")
                 continue
             struct, _ = ts.analyze(hist)
             held = view["shares"].get(tk, 0)
@@ -317,7 +319,7 @@ def main():
             cands, cc_n = screen_chain(t, tk, spot, r, struct, rv, earn, view, args, want_cc, want_csp)
             lv = (struct or {}).get("levels", {})
             result["tickers"][tk] = {
-                "spot": round(spot, 2), "asof_bar": (struct or {}).get("asof"), "shares_held": held,
+                "spot": round(spot, 2), "chain_source": t.chain_source, "asof_bar": (struct or {}).get("asof"), "shares_held": held,
                 "shares_encumbered": int(100 * view["short_call_contracts"].get(tk, 0)),
                 "cc_contracts_available": cc_n, "short_put_collateral": round(view["short_put_collateral"].get(tk, 0)),
                 "next_earnings": earn.isoformat() if earn else None, "rv30": round(rv, 3) if rv else None,
