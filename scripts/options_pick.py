@@ -41,6 +41,7 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import option_chains as oc  # noqa: E402
 import options_screen as os_  # noqa: E402
 import symbols  # noqa: E402
 import technical_structure as ts  # noqa: E402
@@ -53,12 +54,12 @@ IV_CRUSH = 0.75          # post-earnings IV as a fraction of pre-event IV (assum
 # ───────────────────────── shared plumbing ─────────────────────────
 def load_ctx(tk, snap_path):
     import yfinance as yf
-    t = yf.Ticker(symbols.quote_symbol(tk))
+    t = oc.ChainTicker(symbols.quote_symbol(tk))      # Yahoo chains, Nasdaq fallback
     hist = t.history(period="3y", interval="1d")
     if hist.empty:
         sys.exit(f"{tk}: no price history")
     if not t.options:
-        sys.exit(f"{tk}: no listed options")
+        sys.exit(f"{tk}: no option chain (Yahoo + Nasdaq both empty — no listed options, or both sources refused)")
     struct, _ = ts.analyze(hist)
     spot = float(hist["Close"].iloc[-1])
     snap = os_.load_snapshot(snap_path)
@@ -155,7 +156,7 @@ def level_note(ctx, K, call):
 def base_out(ctx, intent, extra=None):
     lv = ctx.levels
     o = {"intent": intent, "ticker": ctx.tk, "asof": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-         "spot": round(ctx.spot, 2), "risk_free": round(ctx.r, 4), "next_earnings": ctx.earn.isoformat() if ctx.earn else None,
+         "spot": round(ctx.spot, 2), "chain_source": ctx.t.chain_source, "risk_free": round(ctx.r, 4), "next_earnings": ctx.earn.isoformat() if ctx.earn else None,
          "rv30": round(ctx.rv, 3) if ctx.rv else None, "rsi14": round(float(ts.rsi(ctx.hist["Close"]).iloc[-1]), 1),
          "ma_stack": ctx.struct.get("trend", {}).get("ma_stack"), "atr_pct": lv.get("atr_pct"),
          "break_level": (lv.get("break_level") or {}).get("price"),

@@ -47,7 +47,7 @@ Everything an environment needs is in this repo; nothing lives only in a setting
    ```
    (Claude Code cloud environments start the setup script in the directory that holds the checkouts; adjust the path for other harnesses. Don't paste a copy of `setup.sh` into the environment — it goes stale.)
 3. **Variables / secrets** — the names in the table above. Values never go in the repo; `.env` is gitignored. In a hosted environment, prefer its secret store for keys over plain environment variables.
-4. **Network** — unrestricted is simplest. A restricted allowlist needs (from the code): `api.snaptrade.com`, `query1.finance.yahoo.com`, `query2.finance.yahoo.com`, `fc.yahoo.com` (yfinance), `api.gdeltproject.org`, `hn.algolia.com`, `efts.sec.gov`, `www.sec.gov`, `data.sec.gov`, `api.x.com`, `api.openai.com`, plus package registries (PyPI) and GitHub. Web research also uses search/fetch tools, which reach arbitrary sites.
+4. **Network** — unrestricted is simplest. A restricted allowlist needs (from the code): `api.snaptrade.com`, `query1.finance.yahoo.com`, `query2.finance.yahoo.com`, `fc.yahoo.com` (yfinance), `api.nasdaq.com` (option-chain fallback), `api.gdeltproject.org`, `hn.algolia.com`, `efts.sec.gov`, `www.sec.gov`, `data.sec.gov`, `api.x.com`, `api.openai.com`, plus package registries (PyPI) and GitHub. Web research also uses search/fetch tools, which reach arbitrary sites.
 5. **Scheduled runs** — a scheduled task is just a prompt that invokes a command (e.g. `/sync-portfolio and ship it`, `/options-watch`); the private repo keeps the exact list (name, schedule, prompt) in `ops/README.md` so it can be recreated anywhere.
 6. **Verify** — run `bash setup.sh` in the new environment; every line should be `[ok]` or `[--]` (optional).
 

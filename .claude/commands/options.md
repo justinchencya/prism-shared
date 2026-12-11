@@ -19,7 +19,7 @@ Everything after `/options` is free text. Classify the intent from it; if two of
 
 ## Data reality (state once, one line)
 
-SnapTrade returns only the contracts already held (mark, strike, expiry) — never a chain. Chains come from Yahoo via yfinance: bid/ask/OI/volume, ~15-min delayed, **no greeks, no IV history**. IV/delta are solved here from the bid/ask mid (Black-Scholes, no dividends, european). Fills are modeled at mid ±25% of the spread (buys pay up, sells give up). No IV rank is possible; `iv_rv` (implied ÷ 30d realized) is the premium-richness proxy. Scenario P&L is model output under stated assumptions, not a forecast.
+SnapTrade returns only the contracts already held (mark, strike, expiry) — never a chain. Chains come from Yahoo via yfinance, falling back to Nasdaq's public option-chain endpoint when Yahoo refuses (its crumb request 429s from many cloud networks and the chain silently comes back empty — `scripts/option_chains.py`; the engine output's `chain_source` says which answered): bid/ask/OI/volume, ~15-min delayed, **no greeks, no IV history**. IV/delta are solved here from the bid/ask mid (Black-Scholes, no dividends, european). Fills are modeled at mid ±25% of the spread (buys pay up, sells give up). No IV rank is possible; `iv_rv` (implied ÷ 30d realized) is the premium-richness proxy. Scenario P&L is model output under stated assumptions, not a forecast.
 
 ## Steps
 
@@ -53,7 +53,7 @@ SnapTrade returns only the contracts already held (mark, strike, expiry) — nev
 
 5. **Report** — terse, Prism voice, no disclaimers. Every run uses this exact structure. The engine returns `plain_english` (`headline`, `bet`, `how_you_win`, `how_you_lose`, `key_numbers`, `notes`) for the primary and runner-up, written from the actual numbers — start from it, don't re-derive it, and keep its figures. Adapt the wording to the user's situation (journals, research verdict, held-lot context) but never change a number.
 
-   Open with one line: intent as understood · data caveat (delayed Yahoo quotes, modeled fills) · snapshot age. Then, per pick (**Primary** first, then **Runner-up**):
+   Open with one line: intent as understood · data caveat (delayed quotes from `chain_source` — Yahoo or Nasdaq — modeled fills) · snapshot age. Then, per pick (**Primary** first, then **Runner-up**):
 
    ```
    ## <Primary|Runner-up>: <plain strategy name — e.g. "Sell a put", "Bull call spread", "Collar">
